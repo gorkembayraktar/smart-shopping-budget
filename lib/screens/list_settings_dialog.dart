@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 
+import '../l10n/app_localizations.dart';
+import '../providers/currency_provider.dart';
 import '../providers/shopping_provider.dart';
 
 class ListSettingsDialog extends StatefulWidget {
@@ -57,9 +59,12 @@ class _ListSettingsDialogState extends State<ListSettingsDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final currency = context.watch<CurrencyProvider>();
+
     return AlertDialog(
       title: Text(
-        widget.isCreating ? 'Yeni Liste Oluştur' : 'Liste Ayarları',
+        widget.isCreating ? l10n.createListTitle : l10n.listSettings,
         style: GoogleFonts.poppins(fontWeight: FontWeight.w600),
       ),
       content: Form(
@@ -69,25 +74,25 @@ class _ListSettingsDialogState extends State<ListSettingsDialog> {
           children: [
             TextFormField(
               controller: _nameController,
-              decoration: const InputDecoration(
-                labelText: 'Liste Adı (örn: Ekim Market)',
-                border: OutlineInputBorder(),
+              decoration: InputDecoration(
+                labelText: l10n.listName,
+                border: const OutlineInputBorder(),
               ),
               validator: (val) =>
-                  val == null || val.trim().isEmpty ? 'Liste adı boş olamaz' : null,
+                  val == null || val.trim().isEmpty ? l10n.listNameEmpty : null,
             ),
             const SizedBox(height: 16),
             TextFormField(
               controller: _budgetController,
               keyboardType: const TextInputType.numberWithOptions(decimal: true),
-              decoration: const InputDecoration(
-                labelText: 'Hedef Bütçe (₺)',
-                border: OutlineInputBorder(),
+              decoration: InputDecoration(
+                labelText: l10n.targetBudgetLabel(currency.symbol),
+                border: const OutlineInputBorder(),
               ),
               validator: (val) {
-                if (val == null || val.trim().isEmpty) return 'Bütçe giriniz';
+                if (val == null || val.trim().isEmpty) return l10n.enterBudget;
                 final budgetStr = val.trim().replaceAll(',', '.');
-                if (double.tryParse(budgetStr) == null) return 'Geçerli bir sayı giriniz';
+                if (double.tryParse(budgetStr) == null) return l10n.validNumber;
                 return null;
               },
             ),
@@ -97,11 +102,11 @@ class _ListSettingsDialogState extends State<ListSettingsDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: const Text('İPTAL'),
+          child: Text(l10n.cancel),
         ),
         FilledButton(
           onPressed: _save,
-          child: const Text('KAYDET'),
+          child: Text(l10n.save),
         ),
       ],
     );

@@ -1,10 +1,14 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:provider/provider.dart';
 
+import 'l10n/app_localizations.dart';
 import 'models/shopping_item.dart';
 import 'models/shopping_list.dart';
+import 'providers/currency_provider.dart';
+import 'providers/locale_provider.dart';
 import 'providers/shopping_provider.dart';
 import 'screens/home_screen.dart';
 
@@ -20,9 +24,19 @@ Future<void> main() async {
   final shoppingProvider = ShoppingProvider();
   await shoppingProvider.init();
 
+  final localeProvider = LocaleProvider();
+  await localeProvider.init();
+
+  final currencyProvider = CurrencyProvider();
+  await currencyProvider.init();
+
   runApp(
-    ChangeNotifierProvider.value(
-      value: shoppingProvider,
+    MultiProvider(
+      providers: [
+        ChangeNotifierProvider.value(value: shoppingProvider),
+        ChangeNotifierProvider.value(value: localeProvider),
+        ChangeNotifierProvider.value(value: currencyProvider),
+      ],
       child: const SmartShoppingApp(),
     ),
   );
@@ -33,9 +47,35 @@ class SmartShoppingApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final localeProvider = context.watch<LocaleProvider>();
+
     return MaterialApp(
       title: 'Smart Shopping & Budget',
       debugShowCheckedModeBanner: false,
+
+      // ── Localization ─────────────────────────────────────
+      locale: localeProvider.locale, // null → follows device
+      supportedLocales: AppLocalizations.supportedLocales,
+      localizationsDelegates: const [
+        AppLocalizations.delegate,
+        GlobalMaterialLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+      ],
+      localeResolutionCallback: (deviceLocale, supportedLocales) {
+        // If user chose a locale, use it
+        if (localeProvider.locale != null) return localeProvider.locale;
+        // Check if device locale is supported
+        for (final supported in supportedLocales) {
+          if (deviceLocale?.languageCode == supported.languageCode) {
+            return supported;
+          }
+        }
+        // Default to English
+        return const Locale('en');
+      },
+
+      // ── Themes ───────────────────────────────────────────
       theme: ThemeData(
         colorScheme: ColorScheme.fromSeed(
           seedColor: const Color(0xFF6750A4),

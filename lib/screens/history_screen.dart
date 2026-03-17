@@ -2,26 +2,22 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 
+import '../l10n/app_localizations.dart';
+import '../providers/currency_provider.dart';
 import '../providers/shopping_provider.dart';
-import '../models/shopping_list.dart';
 import '../models/shopping_item.dart';
+import '../models/shopping_list.dart';
 
 class HistoryScreen extends StatelessWidget {
   const HistoryScreen({super.key});
 
-  String _getMonthName(int month) {
-    const months = [
-      '', 'Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 
-      'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'
-    ];
-    return months[month];
-  }
-
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Geçmiş Alışverişler'),
+        title: Text(l10n.pastShopping),
       ),
       body: Consumer<ShoppingProvider>(
         builder: (context, provider, _) {
@@ -39,7 +35,7 @@ class HistoryScreen extends StatelessWidget {
                   ),
                   const SizedBox(height: 16),
                   Text(
-                    'Henüz tamamlanmış alışverişin yok',
+                    l10n.noCompletedShopping,
                     style: GoogleFonts.poppins(
                       fontSize: 16,
                       color: Theme.of(context).colorScheme.onSurfaceVariant.withOpacity(0.6),
@@ -63,7 +59,7 @@ class HistoryScreen extends StatelessWidget {
 
           for (var list in archivedLists) {
             final date = list.archivedAt ?? list.createdAt;
-            final key = '${date.year} ${_getMonthName(date.month)}';
+            final key = '${date.year} ${l10n.getMonthName(date.month)}';
             if (!groupedLists.containsKey(key)) {
               groupedLists[key] = [];
               monthKeys.add(key);
@@ -121,6 +117,9 @@ class _ArchivedListCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
+    final l10n = AppLocalizations.of(context);
+    final currency = context.watch<CurrencyProvider>();
+    
     
     // Calculate spent only from bought items
     double spent = 0;
@@ -157,10 +156,10 @@ class _ArchivedListCard extends StatelessWidget {
         ScaffoldMessenger.of(context).clearSnackBars();
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('${list.name} silindi'),
+            content: Text(l10n.listDeleted(list.name)),
             behavior: SnackBarBehavior.floating,
             action: SnackBarAction(
-              label: 'GERİ AL',
+              label: l10n.undo,
               onPressed: () {
                 context.read<ShoppingProvider>().restoreList(list, itemsBackup);
               },
@@ -196,7 +195,7 @@ class _ArchivedListCard extends StatelessWidget {
                     Icon(Icons.calendar_month_outlined, size: 14, color: colorScheme.onSurfaceVariant),
                     const SizedBox(width: 4),
                     Text(
-                      'Oluşturma: ${_formatDateTime(list.createdAt)}',
+                      '${l10n.created}: ${_formatDateTime(list.createdAt)}',
                       style: GoogleFonts.poppins(fontSize: 11, color: colorScheme.onSurfaceVariant),
                     ),
                   ],
@@ -208,7 +207,7 @@ class _ArchivedListCard extends StatelessWidget {
                     Icon(Icons.check_circle_outline, size: 14, color: colorScheme.primary),
                     const SizedBox(width: 4),
                     Text(
-                      'Tamamlanma: ${_formatDateTime(list.archivedAt!)}',
+                      '${l10n.completed}: ${_formatDateTime(list.archivedAt!)}',
                       style: GoogleFonts.poppins(
                         fontSize: 11, 
                         color: colorScheme.primary,
@@ -220,20 +219,20 @@ class _ArchivedListCard extends StatelessWidget {
               ],
               const SizedBox(height: 8),
               Text(
-                '$boughtCount / $totalCount ürün alındı',
+                l10n.itemsBought(boughtCount, totalCount),
                 style: GoogleFonts.poppins(fontSize: 13),
               ),
               const SizedBox(height: 4),
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text('Harcanan: ₺${spent.toStringAsFixed(2)}',
+                  Text(l10n.spentLabel(spent.toStringAsFixed(2), currency.symbol),
                       style: GoogleFonts.poppins(
                         fontSize: 14,
                         color: exceeded ? colorScheme.error : colorScheme.primary,
                         fontWeight: FontWeight.w600,
                       )),
-                  Text('Bütçe: ₺${list.totalBudget.toStringAsFixed(2)}',
+                  Text(l10n.budgetLabel(list.totalBudget.toStringAsFixed(2), currency.symbol),
                       style: GoogleFonts.poppins(fontSize: 12)),
                 ],
               ),
@@ -243,9 +242,9 @@ class _ArchivedListCard extends StatelessWidget {
         children: [
           const Divider(),
           if (list.items == null || list.items!.isEmpty)
-            const Padding(
-              padding: EdgeInsets.all(16.0),
-              child: Text('Bu listede ürün yok.'),
+            Padding(
+              padding: const EdgeInsets.all(16.0),
+              child: Text(l10n.noItemsInList),
             )
           else
             ...list.items!.map((item) {
@@ -264,7 +263,7 @@ class _ArchivedListCard extends StatelessWidget {
                   ),
                 ),
                 trailing: Text(
-                  '₺${(item.estimatedPrice * item.quantity).toStringAsFixed(2)}',
+                  currency.format(item.estimatedPrice * item.quantity),
                   style: GoogleFonts.poppins(
                     fontWeight: FontWeight.w500,
                   ),

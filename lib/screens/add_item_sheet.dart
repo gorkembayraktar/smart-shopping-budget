@@ -3,7 +3,9 @@ import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 
+import '../l10n/app_localizations.dart';
 import '../models/shopping_item.dart';
+import '../providers/currency_provider.dart';
 import '../providers/shopping_provider.dart';
 
 class AddItemSheet extends StatefulWidget {
@@ -23,14 +25,6 @@ class _AddItemSheetState extends State<AddItemSheet> {
 
   String _selectedCategory = 'Market';
   bool get _isEditing => widget.editItem != null;
-
-  static const List<String> _categories = [
-    'Market',
-    'Manav',
-    'Kasap',
-    'Fırın',
-    'Diğer',
-  ];
 
   @override
   void initState() {
@@ -80,6 +74,15 @@ class _AddItemSheetState extends State<AddItemSheet> {
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
+    final l10n = AppLocalizations.of(context);
+    final currency = context.watch<CurrencyProvider>();
+    final categories = l10n.categories;
+
+    // If editing, try to match old category to new localized list
+    // Categories are stored by localized name, so we keep it simple
+    if (!categories.contains(_selectedCategory)) {
+      _selectedCategory = categories.first;
+    }
 
     return Padding(
       padding: EdgeInsets.only(
@@ -110,7 +113,7 @@ class _AddItemSheetState extends State<AddItemSheet> {
 
               // ── Title ───────────────────────────────────
               Text(
-                _isEditing ? 'Ürünü Düzenle' : 'Yeni Ürün Ekle',
+                _isEditing ? l10n.editProduct : l10n.addNewProduct,
                 style: GoogleFonts.poppins(
                   fontSize: 20,
                   fontWeight: FontWeight.w600,
@@ -125,7 +128,7 @@ class _AddItemSheetState extends State<AddItemSheet> {
                 controller: _nameController,
                 textCapitalization: TextCapitalization.sentences,
                 decoration: InputDecoration(
-                  labelText: 'Ürün Adı',
+                  labelText: l10n.productName,
                   prefixIcon: const Icon(Icons.shopping_bag_outlined),
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(12),
@@ -133,7 +136,7 @@ class _AddItemSheetState extends State<AddItemSheet> {
                 ),
                 validator: (value) {
                   if (value == null || value.trim().isEmpty) {
-                    return 'Lütfen ürün adı girin';
+                    return l10n.enterProductName;
                   }
                   return null;
                 },
@@ -144,13 +147,13 @@ class _AddItemSheetState extends State<AddItemSheet> {
               DropdownButtonFormField<String>(
                 value: _selectedCategory,
                 decoration: InputDecoration(
-                  labelText: 'Kategori',
+                  labelText: l10n.categoryLabel,
                   prefixIcon: const Icon(Icons.category_outlined),
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(12),
                   ),
                 ),
-                items: _categories.map((cat) {
+                items: categories.map((cat) {
                   return DropdownMenuItem(value: cat, child: Text(cat));
                 }).toList(),
                 onChanged: (value) {
@@ -175,7 +178,7 @@ class _AddItemSheetState extends State<AddItemSheet> {
                             RegExp(r'^\d+[,.]?\d{0,2}')),
                       ],
                       decoration: InputDecoration(
-                        labelText: 'Fiyat (₺)',
+                        labelText: l10n.priceLabel(currency.symbol),
                         prefixIcon: const Icon(Icons.attach_money),
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(12),
@@ -183,12 +186,12 @@ class _AddItemSheetState extends State<AddItemSheet> {
                       ),
                       validator: (value) {
                         if (value == null || value.trim().isEmpty) {
-                          return 'Fiyat girin';
+                          return l10n.enterPrice;
                         }
                         final priceStr = value.trim().replaceAll(',', '.');
                         final parsed = double.tryParse(priceStr);
                         if (parsed == null || parsed <= 0) {
-                          return 'Geçerli fiyat girin';
+                          return l10n.validPrice;
                         }
                         return null;
                       },
@@ -204,7 +207,7 @@ class _AddItemSheetState extends State<AddItemSheet> {
                         FilteringTextInputFormatter.digitsOnly,
                       ],
                       decoration: InputDecoration(
-                        labelText: 'Adet',
+                        labelText: l10n.quantity,
                         prefixIcon: const Icon(Icons.numbers),
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(12),
@@ -212,11 +215,11 @@ class _AddItemSheetState extends State<AddItemSheet> {
                       ),
                       validator: (value) {
                         if (value == null || value.trim().isEmpty) {
-                          return 'Adet girin';
+                          return l10n.enterQuantity;
                         }
                         final parsed = int.tryParse(value.trim());
                         if (parsed == null || parsed <= 0) {
-                          return 'Geçerli adet';
+                          return l10n.validQuantity;
                         }
                         return null;
                       },
@@ -231,7 +234,7 @@ class _AddItemSheetState extends State<AddItemSheet> {
                 onPressed: _submit,
                 icon: Icon(_isEditing ? Icons.save : Icons.add),
                 label: Text(
-                  _isEditing ? 'Güncelle' : 'Listeye Ekle',
+                  _isEditing ? l10n.update : l10n.addToList,
                   style: GoogleFonts.poppins(
                     fontSize: 15,
                     fontWeight: FontWeight.w600,

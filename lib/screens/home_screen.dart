@@ -3,7 +3,9 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 
+import '../l10n/app_localizations.dart';
 import '../models/shopping_item.dart';
+import '../providers/currency_provider.dart';
 import '../providers/shopping_provider.dart';
 import 'add_item_sheet.dart';
 import 'list_settings_dialog.dart';
@@ -18,7 +20,7 @@ class HomeScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         title: Text(
-          'Smart Shopping',
+          AppLocalizations.of(context).appTitle,
           style: GoogleFonts.poppins(fontWeight: FontWeight.w700),
         ),
       ),
@@ -85,7 +87,7 @@ class HomeScreen extends StatelessWidget {
             children: [
               _BottomNavItem(
                 icon: Icons.history_rounded,
-                label: 'Geçmiş',
+                label: AppLocalizations.of(context).historyNav,
                 onTap: () => Navigator.push(
                   context,
                   MaterialPageRoute(builder: (_) => const HistoryScreen()),
@@ -94,7 +96,7 @@ class HomeScreen extends StatelessWidget {
               const SizedBox(width: 48), // Space for FAB
               _BottomNavItem(
                 icon: Icons.settings_rounded,
-                label: 'Ayarlar',
+                label: AppLocalizations.of(context).settingsNav,
                 onTap: () => Navigator.push(
                   context,
                   MaterialPageRoute(builder: (_) => const SettingsScreen()),
@@ -173,22 +175,21 @@ class _ListSelectorCardState extends State<_ListSelectorCard>
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text('Listeyi Tamamla',
+        title: Text(AppLocalizations.of(context).completeList,
             style: GoogleFonts.poppins(fontWeight: FontWeight.w600)),
-        content: const Text(
-            'Bu alışveriş listesini tamamlayıp arşive (geçmişe) göndermek istiyor musunuz?'),
+        content: Text(AppLocalizations.of(context).completeListConfirm),
         actions: [
           TextButton(
-              onPressed: () => Navigator.pop(ctx), child: const Text('İPTAL')),
+              onPressed: () => Navigator.pop(ctx), child: Text(AppLocalizations.of(context).cancel)),
           FilledButton(
             onPressed: () {
               provider.archiveSelectedList();
               Navigator.pop(ctx);
               ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('Liste arşive taşındı')),
+                SnackBar(content: Text(AppLocalizations.of(context).listArchived)),
               );
             },
-            child: const Text('EVET, TAMAMLA'),
+            child: Text(AppLocalizations.of(context).yesComplete),
           ),
         ],
       ),
@@ -246,7 +247,7 @@ class _ListSelectorCardState extends State<_ListSelectorCard>
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          selectedList?.name ?? 'Liste Seçin',
+                          selectedList?.name ?? AppLocalizations.of(context).selectList,
                           style: GoogleFonts.poppins(
                             fontSize: 16,
                             fontWeight: FontWeight.w600,
@@ -258,7 +259,7 @@ class _ListSelectorCardState extends State<_ListSelectorCard>
                         Row(
                           children: [
                             Text(
-                              '${activeLists.length} aktif liste',
+                              AppLocalizations.of(context).activeListCount(activeLists.length),
                               style: GoogleFonts.poppins(
                                 fontSize: 12,
                                 color: colorScheme.onSurfaceVariant,
@@ -282,7 +283,7 @@ class _ListSelectorCardState extends State<_ListSelectorCard>
                   // Action buttons
                   _ActionIconButton(
                     icon: Icons.edit_outlined,
-                    tooltip: 'Düzenle',
+                    tooltip: AppLocalizations.of(context).edit,
                     color: colorScheme.primary,
                     onTap: () {
                       showDialog(
@@ -294,7 +295,7 @@ class _ListSelectorCardState extends State<_ListSelectorCard>
                   const SizedBox(width: 4),
                   _ActionIconButton(
                     icon: Icons.check_circle_outline_rounded,
-                    tooltip: 'Tamamla',
+                    tooltip: AppLocalizations.of(context).complete,
                     color: const Color(0xFF43A047),
                     onTap: () => _showArchiveDialog(context),
                   ),
@@ -369,13 +370,13 @@ class _ListSelectorCardState extends State<_ListSelectorCard>
                         dense: true,
                         contentPadding:
                             const EdgeInsets.symmetric(horizontal: 20),
-                        leading: Icon(
+                        leading: const Icon(
                           Icons.add_circle_outline_rounded,
                           size: 20,
-                          color: const Color(0xFFD4AF37),
+                          color: Color(0xFFD4AF37),
                         ),
                         title: Text(
-                          'Yeni Liste Oluştur',
+                          AppLocalizations.of(context).createNewList,
                           style: GoogleFonts.poppins(
                             fontSize: 14,
                             fontWeight: FontWeight.w500,
@@ -450,6 +451,7 @@ class _BudgetSummaryCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
+    final currency = context.watch<CurrencyProvider>();
     final budget = provider.totalBudget;
     final spent = provider.totalSpent;
     final remaining = provider.remainingBudget;
@@ -516,25 +518,22 @@ class _BudgetSummaryCard extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       _BudgetRow(
-                        label: 'Toplam Bütçe',
-                        value: budget,
+                        label: AppLocalizations.of(context).totalBudget,
+                        value: currency.format(budget),
                         color: colorScheme.primary,
                       ),
                       const SizedBox(height: 8),
                       _BudgetRow(
-                        label: 'Harcanan',
-                        value: spent,
-                        color:
-                            exceeded ? colorScheme.error : colorScheme.tertiary,
+                        label: AppLocalizations.of(context).spent,
+                        value: currency.format(spent),
+                        color: exceeded ? colorScheme.error : colorScheme.tertiary,
                       ),
                       const SizedBox(height: 8),
                       _BudgetRow(
-                        label: 'Kalan',
-                        value: remaining,
-                        color: exceeded
-                            ? colorScheme.error
-                            : colorScheme.secondary,
-                        isBold: true,
+                        label: AppLocalizations.of(context).remaining,
+                        value: currency.format(remaining.abs()),
+                        color: exceeded ? colorScheme.error : colorScheme.primary,
+                        isExceeded: exceeded,
                       ),
                     ],
                   ),
@@ -553,7 +552,7 @@ class _BudgetSummaryCard extends StatelessWidget {
                       size: 16, color: colorScheme.error),
                   const SizedBox(width: 4),
                   Text(
-                    'Bütçe aşıldı!',
+                    AppLocalizations.of(context).budgetExceeded,
                     style: GoogleFonts.poppins(
                       fontSize: 12,
                       fontWeight: FontWeight.w600,
@@ -632,19 +631,20 @@ class _BudgetSummaryCard extends StatelessWidget {
 
 class _BudgetRow extends StatelessWidget {
   final String label;
-  final double value;
+  final String value;
   final Color color;
-  final bool isBold;
+  final bool isExceeded;
 
   const _BudgetRow({
     required this.label,
     required this.value,
     required this.color,
-    this.isBold = false,
+    this.isExceeded = false,
   });
 
   @override
   Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
@@ -652,14 +652,14 @@ class _BudgetRow extends StatelessWidget {
           label,
           style: GoogleFonts.poppins(
             fontSize: 13,
-            color: Theme.of(context).colorScheme.onSurfaceVariant,
+            color: colorScheme.onSurfaceVariant,
           ),
         ),
         Text(
-          '₺${value.toStringAsFixed(2)}',
+          isExceeded ? '-$value' : value,
           style: GoogleFonts.poppins(
             fontSize: 14,
-            fontWeight: isBold ? FontWeight.w700 : FontWeight.w600,
+            fontWeight: FontWeight.w600,
             color: color,
           ),
         ),
@@ -685,7 +685,7 @@ class _EmptyState extends StatelessWidget {
           ),
           const SizedBox(height: 16),
           Text(
-            'Henüz ürün eklenmedi',
+            AppLocalizations.of(context).noItemsYet,
             style: GoogleFonts.poppins(
               fontSize: 16,
               color: colorScheme.onSurfaceVariant.withOpacity(0.6),
@@ -693,7 +693,7 @@ class _EmptyState extends StatelessWidget {
           ),
           const SizedBox(height: 4),
           Text(
-            'Alışveriş listeni oluşturmaya başla!',
+            AppLocalizations.of(context).startCreating,
             style: GoogleFonts.poppins(
               fontSize: 13,
               color: colorScheme.onSurfaceVariant.withOpacity(0.4),
@@ -752,6 +752,7 @@ class _ShoppingItemCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
+    final currency = context.watch<CurrencyProvider>();
     final bought = item.isBought;
 
     return Dismissible(
@@ -771,7 +772,7 @@ class _ShoppingItemCard extends StatelessWidget {
           children: [
             Icon(Icons.edit_outlined, color: colorScheme.primary),
             const SizedBox(width: 4),
-            Text('Düzenle',
+            Text(AppLocalizations.of(context).editAction,
                 style: TextStyle(
                     color: colorScheme.primary, fontWeight: FontWeight.w600)),
           ],
@@ -789,7 +790,7 @@ class _ShoppingItemCard extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text('Sil',
+            Text(AppLocalizations.of(context).deleteAction,
                 style: TextStyle(
                     color: colorScheme.error, fontWeight: FontWeight.w600)),
             const SizedBox(width: 4),
@@ -818,10 +819,10 @@ class _ShoppingItemCard extends StatelessWidget {
         ScaffoldMessenger.of(context).clearSnackBars();
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('${item.name} silindi'),
+            content: Text(AppLocalizations.of(context).itemDeleted(item.name)),
             behavior: SnackBarBehavior.floating,
             action: SnackBarAction(
-              label: 'GERİ AL',
+              label: AppLocalizations.of(context).undo,
               onPressed: () {
                 provider.addItem(
                   name: item.name,
@@ -903,7 +904,7 @@ class _ShoppingItemCard extends StatelessWidget {
               ],
             ),
             trailing: Text(
-              '₺${(item.estimatedPrice * item.quantity).toStringAsFixed(2)}',
+              currency.format(item.estimatedPrice * item.quantity),
               style: GoogleFonts.poppins(
                 fontSize: 14,
                 fontWeight: FontWeight.w600,
