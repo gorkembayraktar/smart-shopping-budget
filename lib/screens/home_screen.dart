@@ -1,0 +1,559 @@
+import 'package:fl_chart/fl_chart.dart';
+import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:provider/provider.dart';
+
+import '../models/shopping_item.dart';
+import '../providers/shopping_provider.dart';
+import 'add_item_sheet.dart';
+import 'settings_screen.dart';
+
+class HomeScreen extends StatelessWidget {
+  const HomeScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Alışveriş Listem'),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.settings_outlined),
+            tooltip: 'Ayarlar',
+            onPressed: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const SettingsScreen()),
+            ),
+          ),
+        ],
+      ),
+      body: Consumer<ShoppingProvider>(
+        builder: (context, provider, _) {
+          return Column(
+            children: [
+              _BudgetSummaryCard(provider: provider),
+              Expanded(
+                child: provider.items.isEmpty
+                    ? _EmptyState()
+                    : _ItemList(provider: provider),
+              ),
+            ],
+          );
+        },
+      ),
+      floatingActionButton: Container(
+        height: 56,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(16),
+          gradient: LinearGradient(
+            colors: [
+              Theme.of(context).colorScheme.primary,
+              Theme.of(context).colorScheme.tertiary,
+            ],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: Theme.of(context).colorScheme.primary.withOpacity(0.3),
+              blurRadius: 12,
+              offset: const Offset(0, 4),
+            ),
+          ],
+        ),
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(16),
+            onTap: () => _showAddItemSheet(context),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 0),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(Icons.add_shopping_cart, color: Colors.white),
+                  const SizedBox(width: 8),
+                  Text(
+                    'Ürün Ekle',
+                    style: GoogleFonts.poppins(
+                      color: Colors.white,
+                      fontWeight: FontWeight.w600,
+                      fontSize: 15,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _showAddItemSheet(BuildContext context) {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (_) => const AddItemSheet(),
+    );
+  }
+}
+
+// ── Budget Summary Card ────────────────────────────────────
+
+class _BudgetSummaryCard extends StatelessWidget {
+  final ShoppingProvider provider;
+
+  const _BudgetSummaryCard({required this.provider});
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final budget = provider.totalBudget;
+    final spent = provider.totalSpent;
+    final remaining = provider.remainingBudget;
+    final exceeded = provider.isBudgetExceeded;
+    final progress = provider.budgetProgress;
+
+    return Card(
+      margin: const EdgeInsets.all(16),
+      elevation: 0,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(20),
+        side: BorderSide(
+          color: exceeded
+              ? colorScheme.error.withOpacity(0.3)
+              : colorScheme.outlineVariant,
+        ),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          children: [
+            // ── Pie Chart & Budget Info Row ─────────────────
+            Row(
+              children: [
+                // Pie Chart
+                SizedBox(
+                  width: 80,
+                  height: 80,
+                  child: PieChart(
+                    PieChartData(
+                      sectionsSpace: 2,
+                      centerSpaceRadius: 22,
+                      startDegreeOffset: -90,
+                      sections: _buildPieSections(
+                        colorScheme,
+                        budget,
+                        spent,
+                        exceeded,
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 20),
+
+                // Budget Details
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      _BudgetRow(
+                        label: 'Toplam Bütçe',
+                        value: budget,
+                        color: colorScheme.primary,
+                      ),
+                      const SizedBox(height: 8),
+                      _BudgetRow(
+                        label: 'Harcanan',
+                        value: spent,
+                        color:
+                            exceeded ? colorScheme.error : colorScheme.tertiary,
+                      ),
+                      const SizedBox(height: 8),
+                      _BudgetRow(
+                        label: 'Kalan',
+                        value: remaining,
+                        color: exceeded
+                            ? colorScheme.error
+                            : colorScheme.secondary,
+                        isBold: true,
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+
+            const SizedBox(height: 16),
+
+            // ── Progress Bar ────────────────────────────────
+            ClipRRect(
+              borderRadius: BorderRadius.circular(8),
+              child: LinearProgressIndicator(
+                value: budget > 0 ? progress.clamp(0.0, 1.0) : 0.0,
+                minHeight: 10,
+                backgroundColor: colorScheme.surfaceContainerHighest,
+                valueColor: AlwaysStoppedAnimation<Color>(
+                  exceeded ? colorScheme.error : colorScheme.primary,
+                ),
+              ),
+            ),
+
+            if (exceeded) ...[
+              const SizedBox(height: 8),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(Icons.warning_amber_rounded,
+                      size: 16, color: colorScheme.error),
+                  const SizedBox(width: 4),
+                  Text(
+                    'Bütçe aşıldı!',
+                    style: GoogleFonts.poppins(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: colorScheme.error,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  List<PieChartSectionData> _buildPieSections(
+    ColorScheme colorScheme,
+    double budget,
+    double spent,
+    bool exceeded,
+  ) {
+    if (budget <= 0) {
+      return [
+        PieChartSectionData(
+          value: 1,
+          color: colorScheme.surfaceContainerHighest,
+          radius: 14,
+          showTitle: false,
+        ),
+      ];
+    }
+
+    final spentRatio = (spent / budget).clamp(0.0, 1.0);
+    final remainingRatio = 1.0 - spentRatio;
+
+    return [
+      PieChartSectionData(
+        value: spentRatio,
+        color: exceeded ? colorScheme.error : colorScheme.primary,
+        radius: 14,
+        showTitle: false,
+      ),
+      if (remainingRatio > 0)
+        PieChartSectionData(
+          value: remainingRatio,
+          color: colorScheme.surfaceContainerHighest,
+          radius: 14,
+          showTitle: false,
+        ),
+    ];
+  }
+}
+
+// ── Budget Row ─────────────────────────────────────────────
+
+class _BudgetRow extends StatelessWidget {
+  final String label;
+  final double value;
+  final Color color;
+  final bool isBold;
+
+  const _BudgetRow({
+    required this.label,
+    required this.value,
+    required this.color,
+    this.isBold = false,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        Text(
+          label,
+          style: GoogleFonts.poppins(
+            fontSize: 13,
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
+          ),
+        ),
+        Text(
+          '₺${value.toStringAsFixed(2)}',
+          style: GoogleFonts.poppins(
+            fontSize: 14,
+            fontWeight: isBold ? FontWeight.w700 : FontWeight.w600,
+            color: color,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+// ── Empty State ────────────────────────────────────────────
+
+class _EmptyState extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    return Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            Icons.shopping_bag_outlined,
+            size: 80,
+            color: colorScheme.onSurfaceVariant.withOpacity(0.3),
+          ),
+          const SizedBox(height: 16),
+          Text(
+            'Henüz ürün eklenmedi',
+            style: GoogleFonts.poppins(
+              fontSize: 16,
+              color: colorScheme.onSurfaceVariant.withOpacity(0.6),
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            'Alışveriş listeni oluşturmaya başla!',
+            style: GoogleFonts.poppins(
+              fontSize: 13,
+              color: colorScheme.onSurfaceVariant.withOpacity(0.4),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// ── Item List ──────────────────────────────────────────────
+
+class _ItemList extends StatelessWidget {
+  final ShoppingProvider provider;
+
+  const _ItemList({required this.provider});
+
+  @override
+  Widget build(BuildContext context) {
+    final items = provider.items;
+    return ListView.builder(
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      itemCount: items.length,
+      itemBuilder: (context, index) {
+        final item = items[index];
+        return _ShoppingItemCard(item: item, provider: provider);
+      },
+    );
+  }
+}
+
+// ── Shopping Item Card ─────────────────────────────────────
+
+class _ShoppingItemCard extends StatelessWidget {
+  final ShoppingItem item;
+  final ShoppingProvider provider;
+
+  const _ShoppingItemCard({required this.item, required this.provider});
+
+  IconData _categoryIcon(String category) {
+    switch (category) {
+      case 'Market':
+        return Icons.store;
+      case 'Manav':
+        return Icons.eco;
+      case 'Kasap':
+        return Icons.restaurant;
+      case 'Fırın':
+        return Icons.bakery_dining;
+      default:
+        return Icons.shopping_basket;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final bought = item.isBought;
+
+    return Dismissible(
+      key: ValueKey(item.id),
+      direction: DismissDirection.horizontal,
+      // Swipe right → Edit
+      background: Container(
+        alignment: Alignment.centerLeft,
+        padding: const EdgeInsets.only(left: 20),
+        margin: const EdgeInsets.only(bottom: 8),
+        decoration: BoxDecoration(
+          color: colorScheme.primaryContainer,
+          borderRadius: BorderRadius.circular(16),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.edit_outlined, color: colorScheme.primary),
+            const SizedBox(width: 4),
+            Text('Düzenle',
+                style: TextStyle(
+                    color: colorScheme.primary, fontWeight: FontWeight.w600)),
+          ],
+        ),
+      ),
+      // Swipe left → Delete
+      secondaryBackground: Container(
+        alignment: Alignment.centerRight,
+        padding: const EdgeInsets.only(right: 20),
+        margin: const EdgeInsets.only(bottom: 8),
+        decoration: BoxDecoration(
+          color: colorScheme.errorContainer,
+          borderRadius: BorderRadius.circular(16),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text('Sil',
+                style: TextStyle(
+                    color: colorScheme.error, fontWeight: FontWeight.w600)),
+            const SizedBox(width: 4),
+            Icon(Icons.delete_outline, color: colorScheme.error),
+          ],
+        ),
+      ),
+      confirmDismiss: (direction) async {
+        if (direction == DismissDirection.startToEnd) {
+          // Edit — open sheet, don't dismiss
+          showModalBottomSheet(
+            context: context,
+            isScrollControlled: true,
+            useSafeArea: true,
+            shape: const RoundedRectangleBorder(
+              borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+            ),
+            builder: (_) => AddItemSheet(editItem: item),
+          );
+          return false;
+        }
+        return true; // Delete
+      },
+      onDismissed: (_) {
+        provider.removeItem(item);
+        ScaffoldMessenger.of(context).clearSnackBars();
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('${item.name} silindi'),
+            behavior: SnackBarBehavior.floating,
+            action: SnackBarAction(
+              label: 'GERİ AL',
+              onPressed: () {
+                provider.addItem(
+                  name: item.name,
+                  category: item.category,
+                  estimatedPrice: item.estimatedPrice,
+                  quantity: item.quantity,
+                );
+              },
+            ),
+          ),
+        );
+      },
+      child: AnimatedOpacity(
+        duration: const Duration(milliseconds: 300),
+        opacity: bought ? 0.5 : 1.0,
+        child: Card(
+          margin: const EdgeInsets.only(bottom: 8),
+          elevation: 0,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+            side: BorderSide(color: colorScheme.outlineVariant),
+          ),
+          child: ListTile(
+            contentPadding:
+                const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+            onTap: () => provider.toggleBought(item),
+            leading: Checkbox(
+              value: bought,
+              onChanged: (_) => provider.toggleBought(item),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(6),
+              ),
+            ),
+            title: Text(
+              item.name,
+              style: GoogleFonts.poppins(
+                fontSize: 15,
+                fontWeight: FontWeight.w500,
+                decoration: bought ? TextDecoration.lineThrough : null,
+                color: bought
+                    ? colorScheme.onSurfaceVariant
+                    : colorScheme.onSurface,
+              ),
+            ),
+            subtitle: Row(
+              children: [
+                Icon(
+                  _categoryIcon(item.category),
+                  size: 14,
+                  color: colorScheme.onSurfaceVariant,
+                ),
+                const SizedBox(width: 4),
+                Text(
+                  item.category,
+                  style: GoogleFonts.poppins(
+                    fontSize: 12,
+                    color: colorScheme.onSurfaceVariant,
+                  ),
+                ),
+                if (item.quantity > 1) ...[
+                  const SizedBox(width: 8),
+                  Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+                    decoration: BoxDecoration(
+                      color: colorScheme.secondaryContainer,
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Text(
+                      'x${item.quantity}',
+                      style: GoogleFonts.poppins(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                        color: colorScheme.onSecondaryContainer,
+                      ),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+            trailing: Text(
+              '₺${(item.estimatedPrice * item.quantity).toStringAsFixed(2)}',
+              style: GoogleFonts.poppins(
+                fontSize: 14,
+                fontWeight: FontWeight.w600,
+                decoration: bought ? TextDecoration.lineThrough : null,
+                color:
+                    bought ? colorScheme.onSurfaceVariant : colorScheme.primary,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
