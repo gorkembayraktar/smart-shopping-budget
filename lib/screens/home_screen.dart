@@ -17,89 +17,16 @@ class HomeScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Consumer<ShoppingProvider>(
-          builder: (context, provider, _) {
-            if (provider.activeLists.isEmpty) {
-              return const Text('Listem');
-            }
-            return DropdownButtonHideUnderline(
-              child: DropdownButton<String>(
-                value: provider.selectedList?.id,
-                icon: Icon(Icons.keyboard_arrow_down,
-                    color: Theme.of(context).colorScheme.primary),
-                style: GoogleFonts.poppins(
-                  fontSize: 18,
-                  fontWeight: FontWeight.w600,
-                  color: Theme.of(context).colorScheme.onSurface,
-                ),
-                items: [
-                  ...provider.activeLists.map((list) {
-                    return DropdownMenuItem(
-                      value: list.id,
-                      child: Text(list.name),
-                    );
-                  }),
-                  const DropdownMenuItem(
-                    value: 'new_list',
-                    child: Row(
-                      children: [
-                        Icon(Icons.add, size: 20),
-                        SizedBox(width: 8),
-                        Text('Yeni Liste...'),
-                      ],
-                    ),
-                  ),
-                ],
-                onChanged: (val) {
-                  if (val == 'new_list') {
-                    showDialog(
-                      context: context,
-                      builder: (_) =>
-                          const ListSettingsDialog(isCreating: true),
-                    );
-                  } else if (val != null) {
-                    provider.selectList(val);
-                  }
-                },
-              ),
-            );
-          },
+        title: Text(
+          'Smart Shopping',
+          style: GoogleFonts.poppins(fontWeight: FontWeight.w700),
         ),
-        actions: [
-          Consumer<ShoppingProvider>(
-            builder: (context, provider, _) {
-              return IconButton(
-                icon: const Icon(Icons.check_circle_outline),
-                tooltip: 'Listeyi Tamamla',
-                onPressed: provider.activeLists.isEmpty
-                    ? null
-                    : () => _showArchiveDialog(context, provider),
-              );
-            },
-          ),
-          Consumer<ShoppingProvider>(
-            builder: (context, provider, _) {
-              return IconButton(
-                icon: const Icon(Icons.edit_outlined),
-                tooltip: 'Liste Ayarları',
-                onPressed: provider.activeLists.isEmpty
-                    ? null
-                    : () {
-                        showDialog(
-                          context: context,
-                          builder: (_) =>
-                              const ListSettingsDialog(isCreating: false),
-                        );
-                      },
-              );
-            },
-          ),
-        ],
       ),
       body: Consumer<ShoppingProvider>(
         builder: (context, provider, _) {
           return Column(
             children: [
+              _ListSelectorCard(provider: provider),
               _BudgetSummaryCard(provider: provider),
               Expanded(
                 child: provider.items.isEmpty
@@ -192,7 +119,56 @@ class HomeScreen extends StatelessWidget {
     );
   }
 
-  void _showArchiveDialog(BuildContext context, ShoppingProvider provider) {
+}
+
+// ── List Selector Card ─────────────────────────────────────
+
+class _ListSelectorCard extends StatefulWidget {
+  final ShoppingProvider provider;
+
+  const _ListSelectorCard({required this.provider});
+
+  @override
+  State<_ListSelectorCard> createState() => _ListSelectorCardState();
+}
+
+class _ListSelectorCardState extends State<_ListSelectorCard>
+    with SingleTickerProviderStateMixin {
+  bool _isExpanded = false;
+  late AnimationController _arrowController;
+  late Animation<double> _arrowTurn;
+
+  @override
+  void initState() {
+    super.initState();
+    _arrowController = AnimationController(
+      duration: const Duration(milliseconds: 300),
+      vsync: this,
+    );
+    _arrowTurn = Tween<double>(begin: 0.0, end: 0.5).animate(
+      CurvedAnimation(parent: _arrowController, curve: Curves.easeInOut),
+    );
+  }
+
+  @override
+  void dispose() {
+    _arrowController.dispose();
+    super.dispose();
+  }
+
+  void _toggle() {
+    setState(() {
+      _isExpanded = !_isExpanded;
+      if (_isExpanded) {
+        _arrowController.forward();
+      } else {
+        _arrowController.reverse();
+      }
+    });
+  }
+
+  void _showArchiveDialog(BuildContext context) {
+    final provider = widget.provider;
     if (provider.selectedList == null) return;
     showDialog(
       context: context,
@@ -215,6 +191,250 @@ class HomeScreen extends StatelessWidget {
             child: const Text('EVET, TAMAMLA'),
           ),
         ],
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final provider = widget.provider;
+    final selectedList = provider.selectedList;
+    final activeLists = provider.activeLists;
+
+    return Card(
+      margin: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+      elevation: 0,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(20),
+        side: BorderSide(color: colorScheme.outlineVariant),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          // ── Header: List name + action buttons ──────────
+          InkWell(
+            onTap: _toggle,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(20, 16, 12, 16),
+              child: Row(
+                children: [
+                  // List icon
+                  Container(
+                    width: 40,
+                    height: 40,
+                    decoration: BoxDecoration(
+                      gradient: const LinearGradient(
+                        colors: [Color(0xFFC5A059), Color(0xFFD4AF37)],
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                      ),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: const Icon(
+                      Icons.list_alt_rounded,
+                      color: Colors.white,
+                      size: 22,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+
+                  // List name + dropdown arrow
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          selectedList?.name ?? 'Liste Seçin',
+                          style: GoogleFonts.poppins(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w600,
+                            color: colorScheme.onSurface,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        Row(
+                          children: [
+                            Text(
+                              '${activeLists.length} aktif liste',
+                              style: GoogleFonts.poppins(
+                                fontSize: 12,
+                                color: colorScheme.onSurfaceVariant,
+                              ),
+                            ),
+                            const SizedBox(width: 4),
+                            RotationTransition(
+                              turns: _arrowTurn,
+                              child: Icon(
+                                Icons.keyboard_arrow_down_rounded,
+                                size: 18,
+                                color: colorScheme.onSurfaceVariant,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+
+                  // Action buttons
+                  _ActionIconButton(
+                    icon: Icons.edit_outlined,
+                    tooltip: 'Düzenle',
+                    color: colorScheme.primary,
+                    onTap: () {
+                      showDialog(
+                        context: context,
+                        builder: (_) => const ListSettingsDialog(),
+                      );
+                    },
+                  ),
+                  const SizedBox(width: 4),
+                  _ActionIconButton(
+                    icon: Icons.check_circle_outline_rounded,
+                    tooltip: 'Tamamla',
+                    color: const Color(0xFF43A047),
+                    onTap: () => _showArchiveDialog(context),
+                  ),
+                ],
+              ),
+            ),
+          ),
+
+          // ── Expandable dropdown list ───────────────────
+          AnimatedSize(
+            duration: const Duration(milliseconds: 300),
+            curve: Curves.easeInOut,
+            child: _isExpanded
+                ? Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Divider(
+                        height: 1,
+                        thickness: 1,
+                        color: colorScheme.outlineVariant.withOpacity(0.5),
+                      ),
+                      ConstrainedBox(
+                        constraints: const BoxConstraints(maxHeight: 200),
+                        child: ListView.builder(
+                          shrinkWrap: true,
+                          padding: const EdgeInsets.symmetric(vertical: 4),
+                          itemCount: activeLists.length,
+                          itemBuilder: (context, index) {
+                            final list = activeLists[index];
+                            final isSelected =
+                                list.id == selectedList?.id;
+                            return ListTile(
+                              dense: true,
+                              visualDensity: VisualDensity.compact,
+                              contentPadding:
+                                  const EdgeInsets.symmetric(horizontal: 20),
+                              leading: Icon(
+                                isSelected
+                                    ? Icons.radio_button_checked
+                                    : Icons.radio_button_unchecked,
+                                size: 20,
+                                color: isSelected
+                                    ? const Color(0xFFD4AF37)
+                                    : colorScheme.onSurfaceVariant,
+                              ),
+                              title: Text(
+                                list.name,
+                                style: GoogleFonts.poppins(
+                                  fontSize: 14,
+                                  fontWeight: isSelected
+                                      ? FontWeight.w600
+                                      : FontWeight.w400,
+                                  color: isSelected
+                                      ? colorScheme.onSurface
+                                      : colorScheme.onSurfaceVariant,
+                                ),
+                              ),
+                              onTap: () {
+                                provider.selectList(list.id);
+                                _toggle();
+                              },
+                            );
+                          },
+                        ),
+                      ),
+                      Divider(
+                        height: 1,
+                        thickness: 1,
+                        color: colorScheme.outlineVariant.withOpacity(0.5),
+                      ),
+                      ListTile(
+                        dense: true,
+                        contentPadding:
+                            const EdgeInsets.symmetric(horizontal: 20),
+                        leading: Icon(
+                          Icons.add_circle_outline_rounded,
+                          size: 20,
+                          color: const Color(0xFFD4AF37),
+                        ),
+                        title: Text(
+                          'Yeni Liste Oluştur',
+                          style: GoogleFonts.poppins(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w500,
+                            color: const Color(0xFFD4AF37),
+                          ),
+                        ),
+                        onTap: () {
+                          _toggle();
+                          showDialog(
+                            context: context,
+                            builder: (_) =>
+                                const ListSettingsDialog(isCreating: true),
+                          );
+                        },
+                      ),
+                    ],
+                  )
+                : const SizedBox.shrink(),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// ── Action Icon Button ─────────────────────────────────────
+
+class _ActionIconButton extends StatelessWidget {
+  final IconData icon;
+  final String tooltip;
+  final Color color;
+  final VoidCallback onTap;
+
+  const _ActionIconButton({
+    required this.icon,
+    required this.tooltip,
+    required this.color,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(12),
+        onTap: onTap,
+        child: Tooltip(
+          message: tooltip,
+          child: Container(
+            width: 40,
+            height: 40,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(12),
+              color: color.withOpacity(0.08),
+            ),
+            child: Icon(icon, size: 20, color: color),
+          ),
+        ),
       ),
     );
   }
