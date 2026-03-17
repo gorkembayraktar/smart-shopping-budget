@@ -4,7 +4,7 @@ import 'package:hive_flutter/hive_flutter.dart';
 import 'package:provider/provider.dart';
 
 import 'models/shopping_item.dart';
-import 'models/budget_info.dart';
+import 'models/shopping_list.dart';
 import 'providers/shopping_provider.dart';
 import 'screens/home_screen.dart';
 
@@ -14,7 +14,7 @@ Future<void> main() async {
   // ── Hive Initialization ──────────────────────────────────
   await Hive.initFlutter();
   Hive.registerAdapter(ShoppingItemAdapter());
-  Hive.registerAdapter(BudgetInfoAdapter());
+  Hive.registerAdapter(ShoppingListAdapter());
 
   // ── Provider Initialization ──────────────────────────────
   final shoppingProvider = ShoppingProvider();

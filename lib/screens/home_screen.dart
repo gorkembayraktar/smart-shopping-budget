@@ -6,6 +6,8 @@ import 'package:provider/provider.dart';
 import '../models/shopping_item.dart';
 import '../providers/shopping_provider.dart';
 import 'add_item_sheet.dart';
+import 'list_settings_dialog.dart';
+import 'history_screen.dart';
 import 'settings_screen.dart';
 
 class HomeScreen extends StatelessWidget {
@@ -15,11 +17,93 @@ class HomeScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Alışveriş Listem'),
+        title: Consumer<ShoppingProvider>(
+          builder: (context, provider, _) {
+            if (provider.activeLists.isEmpty) {
+              return const Text('Listem');
+            }
+            return DropdownButtonHideUnderline(
+              child: DropdownButton<String>(
+                value: provider.selectedList?.id,
+                icon: Icon(Icons.keyboard_arrow_down,
+                    color: Theme.of(context).colorScheme.primary),
+                style: GoogleFonts.poppins(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w600,
+                  color: Theme.of(context).colorScheme.onSurface,
+                ),
+                items: [
+                  ...provider.activeLists.map((list) {
+                    return DropdownMenuItem(
+                      value: list.id,
+                      child: Text(list.name),
+                    );
+                  }),
+                  const DropdownMenuItem(
+                    value: 'new_list',
+                    child: Row(
+                      children: [
+                        Icon(Icons.add, size: 20),
+                        SizedBox(width: 8),
+                        Text('Yeni Liste...'),
+                      ],
+                    ),
+                  ),
+                ],
+                onChanged: (val) {
+                  if (val == 'new_list') {
+                    showDialog(
+                      context: context,
+                      builder: (_) =>
+                          const ListSettingsDialog(isCreating: true),
+                    );
+                  } else if (val != null) {
+                    provider.selectList(val);
+                  }
+                },
+              ),
+            );
+          },
+        ),
         actions: [
+          Consumer<ShoppingProvider>(
+            builder: (context, provider, _) {
+              return IconButton(
+                icon: const Icon(Icons.check_circle_outline),
+                tooltip: 'Listeyi Tamamla',
+                onPressed: provider.activeLists.isEmpty
+                    ? null
+                    : () => _showArchiveDialog(context, provider),
+              );
+            },
+          ),
+          Consumer<ShoppingProvider>(
+            builder: (context, provider, _) {
+              return IconButton(
+                icon: const Icon(Icons.edit_outlined),
+                tooltip: 'Liste Ayarları',
+                onPressed: provider.activeLists.isEmpty
+                    ? null
+                    : () {
+                        showDialog(
+                          context: context,
+                          builder: (_) =>
+                              const ListSettingsDialog(isCreating: false),
+                        );
+                      },
+              );
+            },
+          ),
+          IconButton(
+            icon: const Icon(Icons.history),
+            tooltip: 'Geçmiş',
+            onPressed: () {
+              Navigator.push(context, MaterialPageRoute(builder: (_) => const HistoryScreen()));
+            },
+          ),
           IconButton(
             icon: const Icon(Icons.settings_outlined),
-            tooltip: 'Ayarlar',
+            tooltip: 'Genel Ayarlar',
             onPressed: () => Navigator.push(
               context,
               MaterialPageRoute(builder: (_) => const SettingsScreen()),
@@ -101,6 +185,33 @@ class HomeScreen extends StatelessWidget {
       builder: (_) => const AddItemSheet(),
     );
   }
+
+  void _showArchiveDialog(BuildContext context, ShoppingProvider provider) {
+    if (provider.selectedList == null) return;
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text('Listeyi Tamamla',
+            style: GoogleFonts.poppins(fontWeight: FontWeight.w600)),
+        content: const Text(
+            'Bu alışveriş listesini tamamlayıp arşive (geçmişe) göndermek istiyor musunuz?'),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(ctx), child: const Text('İPTAL')),
+          FilledButton(
+            onPressed: () {
+              provider.archiveSelectedList();
+              Navigator.pop(ctx);
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(content: Text('Liste arşive taşındı')),
+              );
+            },
+            child: const Text('EVET, TAMAMLA'),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 // ── Budget Summary Card ────────────────────────────────────
@@ -137,22 +248,38 @@ class _BudgetSummaryCard extends StatelessWidget {
             // ── Pie Chart & Budget Info Row ─────────────────
             Row(
               children: [
-                // Pie Chart
+                // Chart with Center Label
                 SizedBox(
                   width: 80,
                   height: 80,
-                  child: PieChart(
-                    PieChartData(
-                      sectionsSpace: 2,
-                      centerSpaceRadius: 22,
-                      startDegreeOffset: -90,
-                      sections: _buildPieSections(
-                        colorScheme,
-                        budget,
-                        spent,
-                        exceeded,
+                  child: Stack(
+                    children: [
+                      PieChart(
+                        PieChartData(
+                          sectionsSpace: 0,
+                          centerSpaceRadius: 28,
+                          startDegreeOffset: -90,
+                          sections: _buildPieSections(
+                            colorScheme,
+                            budget,
+                            spent,
+                            exceeded,
+                          ),
+                        ),
                       ),
-                    ),
+                      Center(
+                        child: Text(
+                          budget > 0 
+                            ? '${(progress * 100).round()}%'
+                            : '%0',
+                          style: GoogleFonts.poppins(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                            color: exceeded ? colorScheme.error : colorScheme.primary,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
                 const SizedBox(width: 20),
@@ -191,19 +318,6 @@ class _BudgetSummaryCard extends StatelessWidget {
 
             const SizedBox(height: 16),
 
-            // ── Progress Bar ────────────────────────────────
-            ClipRRect(
-              borderRadius: BorderRadius.circular(8),
-              child: LinearProgressIndicator(
-                value: budget > 0 ? progress.clamp(0.0, 1.0) : 0.0,
-                minHeight: 10,
-                backgroundColor: colorScheme.surfaceContainerHighest,
-                valueColor: AlwaysStoppedAnimation<Color>(
-                  exceeded ? colorScheme.error : colorScheme.primary,
-                ),
-              ),
-            ),
-
             if (exceeded) ...[
               const SizedBox(height: 8),
               Row(
@@ -235,34 +349,55 @@ class _BudgetSummaryCard extends StatelessWidget {
     double spent,
     bool exceeded,
   ) {
-    if (budget <= 0) {
+    // Outer border side for all sections to create a "track" feel
+    final trackBorder = BorderSide(
+      color: colorScheme.outlineVariant.withOpacity(0.5),
+      width: 1,
+    );
+
+    // Background section (always present as a track)
+    final backgroundSection = PieChartSectionData(
+      value: 100,
+      color: colorScheme.surfaceContainerHighest.withOpacity(0.3),
+      radius: 8,
+      showTitle: false,
+      borderSide: trackBorder,
+    );
+
+    if (budget <= 0 || spent <= 0) {
+      return [backgroundSection];
+    }
+
+    final spentRatio = (spent / budget).clamp(0.0, 1.0);
+    
+    // If exceeded, we can show a full error circle or a special style
+    if (exceeded) {
       return [
         PieChartSectionData(
           value: 1,
-          color: colorScheme.surfaceContainerHighest,
-          radius: 14,
+          color: colorScheme.error,
+          radius: 10,
           showTitle: false,
+          borderSide: BorderSide(color: colorScheme.error.withOpacity(0.5), width: 1),
         ),
       ];
     }
 
-    final spentRatio = (spent / budget).clamp(0.0, 1.0);
-    final remainingRatio = 1.0 - spentRatio;
-
     return [
       PieChartSectionData(
         value: spentRatio,
-        color: exceeded ? colorScheme.error : colorScheme.primary,
-        radius: 14,
+        color: colorScheme.primary,
+        radius: 10,
         showTitle: false,
+        borderSide: BorderSide(color: colorScheme.primary.withOpacity(0.5), width: 1),
       ),
-      if (remainingRatio > 0)
-        PieChartSectionData(
-          value: remainingRatio,
-          color: colorScheme.surfaceContainerHighest,
-          radius: 14,
-          showTitle: false,
-        ),
+      PieChartSectionData(
+        value: 1 - spentRatio,
+        color: colorScheme.surfaceContainerHighest.withOpacity(0.3),
+        radius: 8,
+        showTitle: false,
+        borderSide: trackBorder,
+      ),
     ];
   }
 }

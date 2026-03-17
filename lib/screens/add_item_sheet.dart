@@ -62,14 +62,14 @@ class _AddItemSheetState extends State<AddItemSheet> {
         widget.editItem!,
         name: _nameController.text.trim(),
         category: _selectedCategory,
-        estimatedPrice: double.parse(_priceController.text.trim()),
+        estimatedPrice: double.parse(_priceController.text.trim().replaceAll(',', '.')),
         quantity: int.parse(_quantityController.text.trim()),
       );
     } else {
       provider.addItem(
         name: _nameController.text.trim(),
         category: _selectedCategory,
-        estimatedPrice: double.parse(_priceController.text.trim()),
+        estimatedPrice: double.parse(_priceController.text.trim().replaceAll(',', '.')),
         quantity: int.parse(_quantityController.text.trim()),
       );
     }
@@ -172,7 +172,7 @@ class _AddItemSheetState extends State<AddItemSheet> {
                           const TextInputType.numberWithOptions(decimal: true),
                       inputFormatters: [
                         FilteringTextInputFormatter.allow(
-                            RegExp(r'^\d+\.?\d{0,2}')),
+                            RegExp(r'^\d+[,.]?\d{0,2}')),
                       ],
                       decoration: InputDecoration(
                         labelText: 'Fiyat (₺)',
@@ -185,7 +185,8 @@ class _AddItemSheetState extends State<AddItemSheet> {
                         if (value == null || value.trim().isEmpty) {
                           return 'Fiyat girin';
                         }
-                        final parsed = double.tryParse(value.trim());
+                        final priceStr = value.trim().replaceAll(',', '.');
+                        final parsed = double.tryParse(priceStr);
                         if (parsed == null || parsed <= 0) {
                           return 'Geçerli fiyat girin';
                         }
