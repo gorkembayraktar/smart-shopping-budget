@@ -24,13 +24,14 @@ class ShoppingListAdapter extends TypeAdapter<ShoppingList> {
       createdAt: fields[4] as DateTime,
       isArchived: fields[5] as bool,
       archivedAt: fields[6] as DateTime?,
+      currencyCode: fields[7] as String? ?? 'TRY',
     );
   }
 
   @override
   void write(BinaryWriter writer, ShoppingList obj) {
     writer
-      ..writeByte(7)
+      ..writeByte(8)
       ..writeByte(0)
       ..write(obj.id)
       ..writeByte(1)
@@ -44,7 +45,9 @@ class ShoppingListAdapter extends TypeAdapter<ShoppingList> {
       ..writeByte(5)
       ..write(obj.isArchived)
       ..writeByte(6)
-      ..write(obj.archivedAt);
+      ..write(obj.archivedAt)
+      ..writeByte(7)
+      ..write(obj.currencyCode);
   }
 
   @override

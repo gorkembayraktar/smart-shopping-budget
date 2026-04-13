@@ -5,7 +5,6 @@ import 'package:provider/provider.dart';
 
 import '../l10n/app_localizations.dart';
 import '../models/shopping_item.dart';
-import '../providers/currency_provider.dart';
 import '../providers/shopping_provider.dart';
 import 'add_item_sheet.dart';
 import 'list_settings_dialog.dart';
@@ -226,22 +225,24 @@ class _ListSelectorCardState extends State<_ListSelectorCard>
               padding: const EdgeInsets.fromLTRB(20, 16, 12, 16),
               child: Row(
                 children: [
-                  // List icon
+                  // App icon
                   Container(
                     width: 40,
                     height: 40,
                     decoration: BoxDecoration(
-                      gradient: const LinearGradient(
-                        colors: [Color(0xFFC5A059), Color(0xFFD4AF37)],
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                      ),
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: BorderRadius.circular(10),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Theme.of(context).colorScheme.shadow.withValues(alpha: 0.1),
+                          blurRadius: 4,
+                          offset: const Offset(0, 2),
+                        ),
+                      ],
                     ),
-                    child: const Icon(
-                      Icons.list_alt_rounded,
-                      color: Colors.white,
-                      size: 22,
+                    clipBehavior: Clip.antiAlias,
+                    child: Image.asset(
+                      'icon.png',
+                      fit: BoxFit.cover,
                     ),
                   ),
                   const SizedBox(width: 12),
@@ -456,7 +457,6 @@ class _BudgetSummaryCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
-    final currency = context.watch<CurrencyProvider>();
     final budget = provider.totalBudget;
     final spent = provider.totalSpent;
     final remaining = provider.remainingBudget;
@@ -524,19 +524,19 @@ class _BudgetSummaryCard extends StatelessWidget {
                     children: [
                       _BudgetRow(
                         label: AppLocalizations.of(context).totalBudget,
-                        value: currency.format(budget),
+                        value: provider.formatCurrency(budget),
                         color: colorScheme.primary,
                       ),
                       const SizedBox(height: 8),
                       _BudgetRow(
                         label: AppLocalizations.of(context).spent,
-                        value: currency.format(spent),
+                        value: provider.formatCurrency(spent),
                         color: exceeded ? colorScheme.error : colorScheme.tertiary,
                       ),
                       const SizedBox(height: 8),
                       _BudgetRow(
                         label: AppLocalizations.of(context).remaining,
-                        value: currency.format(remaining.abs()),
+                        value: provider.formatCurrency(remaining.abs()),
                         color: exceeded ? colorScheme.error : colorScheme.primary,
                         isExceeded: exceeded,
                       ),
@@ -757,7 +757,6 @@ class _ShoppingItemCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
-    final currency = context.watch<CurrencyProvider>();
     final bought = item.isBought;
 
     return Dismissible(
@@ -909,7 +908,7 @@ class _ShoppingItemCard extends StatelessWidget {
               ],
             ),
             trailing: Text(
-              currency.format(item.estimatedPrice * item.quantity),
+              provider.formatCurrency(item.estimatedPrice * item.quantity),
               style: GoogleFonts.poppins(
                 fontSize: 14,
                 fontWeight: FontWeight.w600,

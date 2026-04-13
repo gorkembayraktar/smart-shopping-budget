@@ -26,6 +26,9 @@ class ShoppingList extends HiveObject {
   @HiveField(6)
   DateTime? archivedAt;
 
+  @HiveField(7, defaultValue: 'TRY')
+  String currencyCode;
+
   ShoppingList({
     required this.id,
     required this.name,
@@ -34,5 +37,6 @@ class ShoppingList extends HiveObject {
     required this.createdAt,
     this.isArchived = false,
     this.archivedAt,
+    this.currencyCode = 'TRY',
   });
 }

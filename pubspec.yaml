@@ -1,7 +1,7 @@
 name: hello_world
 description: "Akıllı Alışveriş Listesi ve Bütçe Planlayıcı"
 publish_to: 'none'
-version: 1.0.4+5
+version: 1.0.5+6
 
 environment:
   sdk: '>=3.4.0 <4.0.0'
@@ -38,3 +38,5 @@ flutter_launcher_icons:
 
 flutter:
   uses-material-design: true
+  assets:
+    - icon.png

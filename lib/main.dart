@@ -7,7 +7,6 @@ import 'package:provider/provider.dart';
 import 'l10n/app_localizations.dart';
 import 'models/shopping_item.dart';
 import 'models/shopping_list.dart';
-import 'providers/currency_provider.dart';
 import 'providers/locale_provider.dart';
 import 'providers/shopping_provider.dart';
 import 'screens/home_screen.dart';
@@ -27,15 +26,11 @@ Future<void> main() async {
   final localeProvider = LocaleProvider();
   await localeProvider.init();
 
-  final currencyProvider = CurrencyProvider();
-  await currencyProvider.init();
-
   runApp(
     MultiProvider(
       providers: [
         ChangeNotifierProvider.value(value: shoppingProvider),
         ChangeNotifierProvider.value(value: localeProvider),
-        ChangeNotifierProvider.value(value: currencyProvider),
       ],
       child: const SmartShoppingApp(),
     ),

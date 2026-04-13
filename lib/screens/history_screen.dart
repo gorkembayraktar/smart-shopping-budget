@@ -17,7 +17,13 @@ class HistoryScreen extends StatelessWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(l10n.pastShopping),
+        title: Text(
+          l10n.pastShopping,
+          style: GoogleFonts.poppins(
+            fontWeight: FontWeight.w700,
+            color: Theme.of(context).colorScheme.primary,
+          ),
+        ),
       ),
       body: Consumer<ShoppingProvider>(
         builder: (context, provider, _) {
@@ -118,7 +124,7 @@ class _ArchivedListCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
     final l10n = AppLocalizations.of(context);
-    final currency = context.watch<CurrencyProvider>();
+    final currencySymbol = CurrencyProvider.symbolFor(list.currencyCode);
     
     
     // Calculate spent only from bought items
@@ -226,13 +232,13 @@ class _ArchivedListCard extends StatelessWidget {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text(l10n.spentLabel(spent.toStringAsFixed(2), currency.symbol),
+                  Text(l10n.spentLabel(spent.toStringAsFixed(2), currencySymbol),
                       style: GoogleFonts.poppins(
                         fontSize: 14,
                         color: exceeded ? colorScheme.error : colorScheme.primary,
                         fontWeight: FontWeight.w600,
                       )),
-                  Text(l10n.budgetLabel(list.totalBudget.toStringAsFixed(2), currency.symbol),
+                  Text(l10n.budgetLabel(list.totalBudget.toStringAsFixed(2), currencySymbol),
                       style: GoogleFonts.poppins(fontSize: 12)),
                 ],
               ),
@@ -263,7 +269,7 @@ class _ArchivedListCard extends StatelessWidget {
                   ),
                 ),
                 trailing: Text(
-                  currency.format(item.estimatedPrice * item.quantity),
+                  CurrencyProvider.format(item.estimatedPrice * item.quantity, list.currencyCode),
                   style: GoogleFonts.poppins(
                     fontWeight: FontWeight.w500,
                   ),

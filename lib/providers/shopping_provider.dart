@@ -5,6 +5,7 @@ import 'package:uuid/uuid.dart';
 
 import '../models/shopping_item.dart';
 import '../models/shopping_list.dart';
+import 'currency_provider.dart';
 
 class ShoppingProvider extends ChangeNotifier {
   static const String _listsBoxName = 'shopping_lists';
@@ -58,6 +59,14 @@ class ShoppingProvider extends ChangeNotifier {
 
   bool get isBudgetExceeded => totalSpent > totalBudget && totalBudget > 0;
 
+  String get selectedListCurrencyCode => selectedList?.currencyCode ?? 'TRY';
+
+  String get selectedListCurrencySymbol =>
+      CurrencyProvider.symbolFor(selectedListCurrencyCode);
+
+  String formatCurrency(double value) =>
+      CurrencyProvider.format(value, selectedListCurrencyCode);
+
   // ── Initialization ───────────────────────────────────────
 
   Future<void> init() async {
@@ -87,11 +96,16 @@ class ShoppingProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> createList({required String name, double budget = 0.0}) async {
+  Future<void> createList({
+    required String name,
+    double budget = 0.0,
+    String currencyCode = 'TRY',
+  }) async {
     final newList = ShoppingList(
       id: _uuid.v4(),
       name: name,
       totalBudget: budget,
+      currencyCode: currencyCode,
       createdAt: DateTime.now(),
       items: HiveList(_itemsBox),
     );
@@ -99,11 +113,16 @@ class ShoppingProvider extends ChangeNotifier {
     await selectList(newList.id);
   }
 
-  Future<void> updateListInfo(String name, double budget) async {
+  Future<void> updateListInfo(
+    String name,
+    double budget, {
+    String currencyCode = 'TRY',
+  }) async {
     final list = selectedList;
     if (list != null) {
       list.name = name;
       list.totalBudget = budget;
+      list.currencyCode = currencyCode;
       await list.save();
       notifyListeners();
     }

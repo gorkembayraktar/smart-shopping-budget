@@ -50,8 +50,8 @@ android {
         applicationId "com.bayraktarlabs.smartshopping"
         minSdkVersion = flutter.minSdkVersion // Bazı paketler için manuel 21 yazmak daha güvenli olabilir
         targetSdk = 36 // GÜNCELLEDİK
-        versionCode = 5
-        versionName = "1.0.4"
+        versionCode = flutterVersionCode.toInteger()
+        versionName = flutterVersionName
     }
 
     signingConfigs {

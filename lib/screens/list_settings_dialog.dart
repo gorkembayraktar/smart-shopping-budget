@@ -19,19 +19,23 @@ class _ListSettingsDialogState extends State<ListSettingsDialog> {
   final _formKey = GlobalKey<FormState>();
   late TextEditingController _nameController;
   late TextEditingController _budgetController;
+  late String _selectedCurrencyCode;
 
   @override
   void initState() {
     super.initState();
     final provider = context.read<ShoppingProvider>();
     final list = provider.selectedList;
-    
+
     _nameController = TextEditingController(
       text: widget.isCreating ? '' : (list?.name ?? ''),
     );
     _budgetController = TextEditingController(
       text: widget.isCreating ? '' : (list?.totalBudget.toString() ?? '0.0'),
     );
+    // Mevcut listede kayıtlı para birimi veya varsayılan TRY
+    _selectedCurrencyCode =
+        widget.isCreating ? 'TRY' : (list?.currencyCode ?? 'TRY');
   }
 
   @override
@@ -49,9 +53,17 @@ class _ListSettingsDialogState extends State<ListSettingsDialog> {
       final budget = double.tryParse(budgetStr) ?? 0.0;
 
       if (widget.isCreating) {
-        provider.createList(name: name, budget: budget);
+        provider.createList(
+          name: name,
+          budget: budget,
+          currencyCode: _selectedCurrencyCode,
+        );
       } else {
-        provider.updateListInfo(name, budget);
+        provider.updateListInfo(
+          name,
+          budget,
+          currencyCode: _selectedCurrencyCode,
+        );
       }
       Navigator.pop(context);
     }
@@ -60,7 +72,10 @@ class _ListSettingsDialogState extends State<ListSettingsDialog> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final currency = context.watch<CurrencyProvider>();
+    final colorScheme = Theme.of(context).colorScheme;
+    final selectedCurrency = CurrencyProvider.currencies.firstWhere(
+      (c) => c.code == _selectedCurrencyCode,
+    );
 
     return AlertDialog(
       title: Text(
@@ -72,6 +87,7 @@ class _ListSettingsDialogState extends State<ListSettingsDialog> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
+            // ── Ad ────────────────────────────────────────
             TextFormField(
               controller: _nameController,
               decoration: InputDecoration(
@@ -82,11 +98,57 @@ class _ListSettingsDialogState extends State<ListSettingsDialog> {
                   val == null || val.trim().isEmpty ? l10n.listNameEmpty : null,
             ),
             const SizedBox(height: 16),
+
+            // ── Para Birimi ───────────────────────────────
+            Container(
+              padding:
+                  const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(color: colorScheme.outline),
+              ),
+              child: DropdownButtonHideUnderline(
+                child: DropdownButton<String>(
+                  isExpanded: true,
+                  value: _selectedCurrencyCode,
+                  icon: const Icon(Icons.keyboard_arrow_down_rounded),
+                  onChanged: (String? newValue) {
+                    if (newValue != null) {
+                      setState(() => _selectedCurrencyCode = newValue);
+                    }
+                  },
+                  items: CurrencyProvider.currencies
+                      .map<DropdownMenuItem<String>>((CurrencyOption c) {
+                    return DropdownMenuItem<String>(
+                      value: c.code,
+                      child: Row(
+                        children: [
+                          Text(c.flag,
+                              style: const TextStyle(fontSize: 18)),
+                          const SizedBox(width: 10),
+                          Text(
+                            '${c.name} (${c.symbol})',
+                            style: GoogleFonts.poppins(
+                              fontSize: 14,
+                              color: colorScheme.onSurface,
+                            ),
+                          ),
+                        ],
+                      ),
+                    );
+                  }).toList(),
+                ),
+              ),
+            ),
+            const SizedBox(height: 16),
+
+            // ── Bütçe ─────────────────────────────────────
             TextFormField(
               controller: _budgetController,
-              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              keyboardType:
+                  const TextInputType.numberWithOptions(decimal: true),
               decoration: InputDecoration(
-                labelText: l10n.targetBudgetLabel(currency.symbol),
+                labelText: l10n.targetBudgetLabel(selectedCurrency.symbol),
                 border: const OutlineInputBorder(),
               ),
               validator: (val) {

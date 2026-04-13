@@ -3,7 +3,6 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 
 import '../l10n/app_localizations.dart';
-import '../providers/currency_provider.dart';
 import '../providers/locale_provider.dart';
 import '../providers/shopping_provider.dart';
 
@@ -59,7 +58,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final colorScheme = Theme.of(context).colorScheme;
     final l10n = AppLocalizations.of(context);
     final localeProvider = context.watch<LocaleProvider>();
-    final currencyProvider = context.watch<CurrencyProvider>();
 
     // Determine current language selection
     String currentLang;
@@ -71,7 +69,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(l10n.settingsNav),
+        title: Text(
+          l10n.settingsNav,
+          style: GoogleFonts.poppins(
+            fontWeight: FontWeight.w700,
+            color: colorScheme.primary,
+          ),
+        ),
       ),
       body: ListView(
         padding: const EdgeInsets.all(16),
@@ -125,87 +129,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     isSelected: currentLang == 'tr',
                     onTap: () =>
                         localeProvider.setLocale(const Locale('tr')),
-                  ),
-                ],
-              ),
-            ),
-          ),
-
-          const SizedBox(height: 16),
-
-          // ── Currency Section ────────────────────────────
-          Card(
-            elevation: 0,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(20),
-              side: BorderSide(color: colorScheme.outlineVariant),
-            ),
-            child: Padding(
-              padding: const EdgeInsets.all(20),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Icon(Icons.payments_outlined, color: colorScheme.primary),
-                      const SizedBox(width: 8),
-                      Text(
-                        l10n.currencySettingLabel,
-                        style: GoogleFonts.poppins(
-                          fontSize: 17,
-                          fontWeight: FontWeight.w600,
-                          color: colorScheme.onSurface,
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    l10n.currencySubtitle,
-                    style: GoogleFonts.poppins(
-                      fontSize: 12,
-                      color: colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  
-                  // Dropdown for Currency
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: colorScheme.outlineVariant),
-                    ),
-                    child: DropdownButtonHideUnderline(
-                      child: DropdownButton<String>(
-                        isExpanded: true,
-                        value: currencyProvider.currencyCode,
-                        icon: const Icon(Icons.keyboard_arrow_down_rounded),
-                        onChanged: (String? newValue) {
-                          if (newValue != null) {
-                            currencyProvider.setCurrency(newValue);
-                          }
-                        },
-                        items: CurrencyProvider.currencies.map<DropdownMenuItem<String>>((CurrencyOption currency) {
-                          return DropdownMenuItem<String>(
-                            value: currency.code,
-                            child: Row(
-                              children: [
-                                Text(currency.flag, style: const TextStyle(fontSize: 20)),
-                                const SizedBox(width: 12),
-                                Text(
-                                  '${currency.name} (${currency.symbol})',
-                                  style: GoogleFonts.poppins(
-                                    fontSize: 15,
-                                    color: colorScheme.onSurface,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          );
-                        }).toList(),
-                      ),
-                    ),
                   ),
                 ],
               ),

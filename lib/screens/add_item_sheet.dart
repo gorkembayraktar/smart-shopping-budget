@@ -5,7 +5,6 @@ import 'package:provider/provider.dart';
 
 import '../l10n/app_localizations.dart';
 import '../models/shopping_item.dart';
-import '../providers/currency_provider.dart';
 import '../providers/shopping_provider.dart';
 
 class AddItemSheet extends StatefulWidget {
@@ -75,7 +74,7 @@ class _AddItemSheetState extends State<AddItemSheet> {
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
     final l10n = AppLocalizations.of(context);
-    final currency = context.watch<CurrencyProvider>();
+    final provider = context.watch<ShoppingProvider>();
     final categories = l10n.categories;
 
     // If editing, try to match old category to new localized list
@@ -178,7 +177,7 @@ class _AddItemSheetState extends State<AddItemSheet> {
                             RegExp(r'^\d+[,.]?\d{0,2}')),
                       ],
                       decoration: InputDecoration(
-                        labelText: l10n.priceLabel(currency.symbol),
+                        labelText: l10n.priceLabel(provider.selectedListCurrencySymbol),
                         prefixIcon: const Icon(Icons.attach_money),
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(12),
