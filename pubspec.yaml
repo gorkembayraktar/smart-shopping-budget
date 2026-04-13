@@ -1,10 +1,10 @@
 name: hello_world
 description: "Akıllı Alışveriş Listesi ve Bütçe Planlayıcı"
 publish_to: 'none'
-version: 1.0.0
+version: 1.0.4+5
 
 environment:
-  sdk: '>=3.4.0-173.0.dev <4.0.0'
+  sdk: '>=3.4.0 <4.0.0'
 
 dependencies:
   flutter:
@@ -14,17 +14,27 @@ dependencies:
   hive: ^2.2.3
   hive_flutter: ^1.1.0
   provider: ^6.1.2
-  google_fonts: ^6.2.1
-  fl_chart: ^0.69.2
+  google_fonts: ^8.0.2
+  fl_chart: ^1.2.0
   uuid: ^4.5.1
-  shared_preferences: ^2.2.3
+  shared_preferences: ^2.3.2
+  path_provider: ^2.1.5
 
 dev_dependencies:
   flutter_test:
     sdk: flutter
-  flutter_lints: ^3.0.0
-  hive_generator: ^2.0.1
-  build_runner: ^2.4.9
+  flutter_lints: ^6.0.0
+  # BURAYI GÜNCELLEDİK: Versiyonu 2.0.1 yerine any yaparak en uygununu seçtiriyoruz
+  hive_generator: any 
+  # BURAYI GÜNCELLEDİK: Hata mesajının önerdiği stabil sürüme çekiyoruz
+  build_runner: ^2.4.13 
+  flutter_launcher_icons: ^0.14.4
+
+flutter_launcher_icons:
+  android: "launcher_icon"
+  ios: true
+  image_path: "icon.png"
+  min_sdk_android: 21
 
 flutter:
   uses-material-design: true

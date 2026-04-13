@@ -24,8 +24,8 @@ class AppLocalizations {
   static const Map<String, Map<String, String>> _localizedValues = {
     'en': {
       // App
-      'appTitle': 'Smart Shopping',
-      'appVersion': 'Smart Shopping & Budget v2.0.0 (Multi-List)',
+      'appTitle': 'Sepetim & Bütçem',
+      'appVersion': 'Sepetim & Bütçem v2.0.0',
 
       // Bottom Nav
       'history': 'History',
@@ -134,8 +134,8 @@ class AppLocalizations {
     },
     'tr': {
       // App
-      'appTitle': 'Smart Shopping',
-      'appVersion': 'Smart Shopping & Budget v2.0.0 (Multi-List)',
+      'appTitle': 'Sepetim & Bütçem',
+      'appVersion': 'Sepetim & Bütçem v2.0.0',
 
       // Bottom Nav
       'history': 'Geçmiş',

@@ -50,7 +50,7 @@ class SmartShoppingApp extends StatelessWidget {
     final localeProvider = context.watch<LocaleProvider>();
 
     return MaterialApp(
-      title: 'Smart Shopping & Budget',
+      title: 'Sepetim & Bütçem',
       debugShowCheckedModeBanner: false,
 
       // ── Localization ─────────────────────────────────────
